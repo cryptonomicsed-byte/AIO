@@ -12,7 +12,7 @@
 
 AIO keeps Move as its core language. The token economy, receipts, escrow, mode gating, oracle bond and treasury rules are Sui Move, because AIO is the Ṣàngó home for reputation, receipts, tokenomics and Sui contracts.
 
-The repository is a Phase-1 skeleton, not an implementation. It has 8 Move modules in 147 non-blank code lines, 4 operator shell scripts in 61 lines, and 2 TypeScript service stubs in 21 lines. It has no tests, no CI, and no agent birth. A full byte-identical copy of the Move package also sits inside Vantage at `backend/routers/aio/`, which must be consolidated so there is one source of truth.
+The repository is a Phase-1 skeleton, not an implementation. It has 8 Move modules in 147 non-blank code lines, 4 operator shell scripts in 59 lines, and 2 TypeScript service stubs in 21 lines. It has no tests, no CI, and no agent birth. A full byte-identical copy of the Move package also sits inside Vantage at `backend/routers/aio/`, which must be consolidated so there is one source of truth.
 
 The plan is five staged steps. Every stage has a parity test. No code changes happen in R-AIO-01. R-AIO-02, R-AIO-03 and R-AIO-04 stay unstarted until Bino approves this plan.
 
@@ -40,10 +40,10 @@ ECC's `eco.json` records `Move 65%, Shell 26%, TypeScript 9%` from a tokei scan 
 
 | Layer | Files | Non-blank, non-comment lines | Share | Role today |
 |---|---:|---:|---:|---|
-| Move | 8 | 147 | 64.2% | Core economic modules, Phase-1 skeleton |
-| Shell | 4 | 61 | 26.6% | Operator runbooks for publish, init, mode, oracle, root |
-| TypeScript | 2 | 21 | 9.2% | Event indexer stub, oracle stub |
-| **Code total** | **14** | **229** | **100%** | |
+| Move | 8 | 147 | 64.8% | Core economic modules, Phase-1 skeleton |
+| Shell | 4 | 59 | 26.0% | Operator runbooks for publish, init, mode, oracle, root |
+| TypeScript | 2 | 21 | 9.3% | Event indexer stub, oracle stub |
+| **Code total** | **14** | **227** | **100%** | |
 
 The counts exclude 11 extensionless design-document dumps at the repository root. Those files hold 50,138 lines of prose and are not source code. tokei ignores them, but they dominate the checkout (2.2 MB) and obscure what the repository actually contains.
 
@@ -77,7 +77,7 @@ Four scripts: `deploy.sh`, `set_mode.sh`, `register_oracle.sh`, `submit_root.sh`
 |---|---|---|---|
 | F1 | P0 | No agent birth. The 8 modules create objects, not citizens. | `sources/*.move`, no birth module; matches `eco.json` P0 |
 | F2 | P0 | A full duplicate Move package lives in Vantage. | `Vantage@0f8fa4f:backend/routers/aio/`, 8/8 modules and all scripts byte-identical |
-| F3 | P1 | The package likely does not compile. `escrow::create` is an `entry` function with a return value, and the returned `Escrow` is never transferred. Sui entry functions must return unit. Separately, the modules use Move 2024 `public struct` syntax while `Move.toml` declares no edition. | `sources/escrow.move:20-24`, `Move.toml`, `sources/*.move` |
+| F3 | P1 | The package likely does not compile. `escrow::create` is an `entry` function with a return value, and the returned `Escrow` is never transferred. Sui entry functions must return unit. Separately, the modules use Move 2024 `public struct` syntax while `Move.toml` declares no edition. | `sources/escrow.move:21-24`, `Move.toml`, `sources/*.move` |
 | F4 | P1 | No tests and no CI. There is no parity harness to prove a migration safe. | no `tests/`, no workflow files |
 | F5 | P1 | Legacy economics drift. The only treasury rule is a 70% UBI cap with no approved basis in R1 or R2, and no module implements the 3.69% Èṣù tithe. | `sources/treasury.move:3` |
 | F6 | P2 | `deployment/testnet.json` is not valid JSON. It contains literal `\n` bytes instead of line breaks. | `deployment/testnet.json` |
@@ -106,7 +106,7 @@ The core must be real code. Today it is thin and partly stub. The answer is to g
 
 ### 4.2 Shell stays operator-only
 
-Shell is acceptable for local operator runbooks: publish, init, set mode, register oracle, submit root. It must not become a service, hold policy, or run unattended with live keys. Its 26.6% share is high only because the Move core is tiny. That share falls as Move grows, so no shell rewrite is needed.
+Shell is acceptable for local operator runbooks: publish, init, set mode, register oracle, submit root. It must not become a service, hold policy, or run unattended with live keys. Its 26.0% share is high only because the Move core is tiny. That share falls as Move grows, so no shell rewrite is needed.
 
 Later hardening, outside this row: idempotent init, argument validation, no `publish.out` left in the tree, pinned Sui CLI version.
 
@@ -170,11 +170,11 @@ A path scan of the Vantage tree finds no router module named `aio` outside the v
 | S0 Baseline | AIO | This document only | Bino approves the plan | `git diff --stat` shows only `docs/MIGRATION-PLAN-R-AIO-01.md`; no source file changes |
 | S1 Consolidate | Vantage | Delete `backend/routers/aio/`, add pointer | Vantage owner review, then Bino | Frozen hash manifest matches; zero live references; one `aio` package |
 | S2 Hygiene | AIO | Move 11 root prose dumps under `docs/archive/design/`, add doc index | Plan approved | `git diff -M --summary` reports 100% renames; content SHA-256 unchanged; root has no extensionless files |
-| S3 Move core | AIO | Fix non-building escrow, add Move tests, add birth, reconcile tithe (R-AIO-02 + R-AIO-03) | Bino approves those rows separately | Full Move test matrix in 6.3, every public function has success and failure cases |
-| S4 Boundary | AIO + OSOVM/Vantage | Shell stays operator-only; TS stays read-only; Go bridge (R-AIO-04) | Bino approves R-AIO-04 | Golden settlement fixture decoded by TS and Go matches the Move event field for field; negative cases reject |
-| S5 Close-out | AIO | Independent review, evidence bundle, approval record | Independent agent plus Bino | All stage checks pass on one commit; Bino signs off |
+| S3 Move core | AIO | Fix non-building escrow, add Move tests, add birth, reconcile tithe (R-AIO-02 + R-AIO-03) | Bino approves this plan, then those rows separately | Full Move test matrix in 6.3, every public function has success and failure cases |
+| S4 Boundary | AIO + OSOVM/Vantage | Shell stays operator-only; TS stays read-only; Go bridge (R-AIO-04) | Bino approves this plan, then R-AIO-04 separately | Golden settlement fixture decoded by TS and Go matches the Move event field for field; negative cases reject |
+| S5 Plan close-out | AIO | Record the independent review and Bino's approval of this document | Independent agent review, then Bino | Plan diff reviewed by a different agent; approval recorded; no source files changed |
 
-No stage may start before its gate. S1 and S2 are reversible and local or reviewable. S3 and S4 change behavior and need their own approved rows.
+S1 to S4 may not start before Bino approves this document. S1 and S2 are cleanup stages after that approval. S3 and S4 are later rows and need their own approvals too. S5 is the close-out for this plan row and does not wait for S1 to S4.
 
 ### 6.1 S0 parity
 
@@ -196,10 +196,11 @@ The Move suite must cover, at minimum:
 | `escrow` | create, release, refund; event amount equals released amount | non-client release aborts `2004`; double release `2002`; non-client refund `2005`; double refund `2003`; client equals worker `2001` |
 | `oracle` | bond at minimum accepted; bond above minimum accepted and stored | bond below minimum aborts `9201`; zero bond rejected |
 | `receipts` | elder submits root, fields preserved | non-elder aborts `9101`; malformed root length rejected |
-| `treasury` | tithe = `floor(amount * 369 / 10000)`; zero amount yields zero | no path returns a 70% UBI split; overflow-safe path for large amounts |
+| `tithe` | calculation matches the ruling Bino records in D1 | rounding and remainder match the same D1 ruling; no formula is chosen before it |
+| `treasury` | behavior matches the ruling Bino records in D2: remove the 70% calculator, or replace it with a tithe-only helper | behavior matches the same D2 ruling; no treasury formula is chosen before it |
 | birth (R-AIO-02 only) | one non-human citizen with one human sponsor; sponsor record bound to a Nostr passkey | duplicate citizen; missing sponsor; any World ID field rejected |
 
-Rounding of the tithe is not specified by R1. It is open decision D1 and must not be guessed in code.
+The tithe formula, rounding and remainder are not specified by R1. They are open decision D1 and must not be chosen in this plan or guessed in code.
 
 Parity for refactors means the same inputs produce the same public outputs and events before and after. Parity for new behavior means the locked rules and the named test vectors are the oracle. Passing tests on a stub that does nothing is not parity.
 
@@ -207,9 +208,9 @@ Parity for refactors means the same inputs produce the same public outputs and e
 
 Build one golden fixture: a settlement intent with client, worker, amount, receipt id and mode. Run it through the off-chain decoder and through the Go bridge. Both must produce exactly the Move event fields, including amount and tithe, with an empty diff. Negative cases: halted mode rejects, non-elder rejects, and no agent-owned Àṣẹ balance or object exists after settlement. The exact payout routing under R3 and R4 is open decision D3.
 
-### 6.5 S5 close-out
+### 6.5 S5 plan close-out
 
-Run every check on one commit, attach the evidence, have a different agent review it, then ask Bino for approval. Only then may R-AIO-01 close and R-AIO-02, R-AIO-03 and R-AIO-04 be dispatched.
+S5 records the evidence for this plan row: the plan diff, the independent review, the frozen manifest and Bino's decision on this document. It is not a gate for later execution and it does not wait for S1 to S4. When the review passes and Bino approves this document, S5 closes R-AIO-01. S1 and S2 then become available, and R-AIO-02, R-AIO-03 and R-AIO-04 may be dispatched as their own rows. This document's approval does not approve their work.
 
 ## 7. Locked constraints for later rows
 
@@ -239,8 +240,10 @@ These are constraints, not work for this row. No implementation here.
 R-AIO-01 is complete when:
 
 1. This plan is on branch `plan/R-AIO-01` with a reviewable link, or the local path and commit SHA are recorded if push fails.
-2. A different agent has reviewed it against the polyglot rules.
-3. Bino approves it.
+2. A different agent has reviewed it against the polyglot rules and the review passes.
+3. Bino approves this document.
+
+R-AIO-01 closes on that review and approval. It does not wait for S1 to S4. The same approval releases S1 and S2 and allows R-AIO-02, R-AIO-03 and R-AIO-04 to be dispatched, but it does not approve their work.
 
 The row does not close on merge of the document alone. Bino's approval is separate and is not granted by this document or by the author.
 
